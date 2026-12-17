@@ -1,0 +1,10 @@
+*
+!Containerfile
+!nginx.conf
+!index.html
+!styles.css
+!app.mjs
+!catalog.mjs
+!catalog-editor.mjs
+!optimizer.mjs
+!favicon.png

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Find the best voucher combination for your Red Hat Reward Zone points.">
+    <meta name="theme-color" content="#f8f7f4">
+    <title>Reward Zone Calculator</title>
+    <link rel="icon" href="./favicon.png" type="image/png">
+    <link rel="stylesheet" href="./styles.css">
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="#calculator">
+          <span class="brand-mark" aria-hidden="true"><span class="sparkle"></span></span>
+          <span>Reward Zone</span>
+        </a>
+        <nav class="navigation" aria-label="Main navigation">
+          <a href="#calculator" aria-current="page">Calculator</a>
+          <a href="#catalog">Reward catalog</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="shell" id="main" tabindex="-1">
+      <section id="calculator-view" aria-labelledby="calculator-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <h1 id="calculator-title" tabindex="-1">Make the most of<br class="desktop-break"> <em>your reward points.</em></h1>
+            <p>Find the best combination of vouchers for your Red Hat Reward Zone points.</p>
+          </div>
+          <div class="hero-art" aria-hidden="true">
+            <span class="art-orbit art-orbit-wide"></span>
+            <span class="art-orbit"></span>
+            <span class="sparkle art-sparkle-one"></span>
+            <span class="sparkle art-sparkle-two"></span>
+            <span class="sparkle art-sparkle-three"></span>
+            <div class="art-card art-card-back"></div>
+            <div class="art-card art-card-front">
+              <span class="sparkle"></span>
+              <span class="art-card-lines"></span>
+            </div>
+            <span class="art-coin">€</span>
+          </div>
+        </div>
+
+        <noscript><p class="notice">Enable JavaScript to calculate voucher combinations.</p></noscript>
+
+        <form class="balance-panel" id="balance-form" novalidate>
+          <div class="balance-label">
+            <span class="balance-icon" aria-hidden="true"><span>€</span></span>
+            <div>
+              <label for="points">Your points balance</label>
+              <p id="points-hint">Enter your awarded points.</p>
+            </div>
+          </div>
+          <div class="balance-controls">
+            <div class="points-field">
+              <input id="points" name="points" type="text" inputmode="numeric" value="500" autocomplete="off" spellcheck="false" required aria-describedby="points-hint">
+              <span aria-hidden="true">pts</span>
+            </div>
+            <button class="button-primary calculate" type="submit">Calculate <span class="arrow" aria-hidden="true">→</span></button>
+          </div>
+          <p class="form-error" id="points-error" role="alert" hidden></p>
+        </form>
+
+        <section class="results-section" aria-labelledby="results-title">
+          <div class="section-heading">
+            <h2 id="results-title">Redemption options</h2>
+            <p id="results-context"></p>
+          </div>
+          <p id="results-status" class="visually-hidden" role="status"></p>
+          <div id="overall-result"></div>
+          <section class="per-vendor" id="vendor-results" aria-labelledby="per-vendor-title">
+            <h3 id="per-vendor-title">Single-vendor options</h3>
+            <div class="vendor-grid" id="results"></div>
+          </section>
+          <div class="results-note">
+            <p><span class="info-icon" aria-hidden="true">i</span> Combinations assume you can redeem each denomination more than once.</p>
+            <a href="#catalog">See catalog rates <span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      </section>
+
+      <section id="catalog-view" aria-labelledby="catalog-title" hidden>
+        <div class="catalog-heading">
+          <div>
+            <a class="back-link" href="#calculator"><span aria-hidden="true">←</span> Back to calculator</a>
+            <h1 id="catalog-title" tabindex="-1">Reward catalog</h1>
+            <p>Edit the rates used by the calculator. Changes are saved in this browser.</p>
+          </div>
+          <button class="button-primary" id="add-vendor" type="button"><span aria-hidden="true">+</span> Add vendor</button>
+        </div>
+        <p class="catalog-status" id="catalog-status" role="status"></p>
+        <div class="vendor-grid" id="catalog-rates"></div>
+      </section>
+    </main>
+
+    <dialog class="catalog-dialog" id="vendor-dialog" aria-labelledby="vendor-dialog-title">
+      <form id="vendor-form">
+        <header class="editor-header">
+          <h2 id="vendor-dialog-title">Add vendor</h2>
+          <button class="button-icon" id="close-editor" type="button" aria-label="Close editor">×</button>
+        </header>
+        <div class="editor-body">
+          <div class="editor-details">
+            <label>Vendor name<input name="name" type="text" maxlength="80" required autofocus></label>
+            <label>Reward type <span>(optional)</span><input name="type" type="text" maxlength="48" placeholder="e.g. Gift card"></label>
+          </div>
+          <div class="editor-rate-heading">
+            <h3>Voucher rates</h3>
+            <button class="button-secondary" id="add-rate" type="button"><span aria-hidden="true">+</span> Add rate</button>
+          </div>
+          <div class="rate-row rate-labels" aria-hidden="true"><span>Voucher value (€)</span><span>Point cost</span></div>
+          <div class="rate-rows" id="rate-rows"></div>
+          <p class="editor-error" id="editor-error" role="alert"></p>
+        </div>
+        <footer class="editor-footer">
+          <button class="button-text" id="ask-remove-vendor" type="button">Remove vendor</button>
+          <div class="editor-actions">
+            <button class="button-secondary" id="cancel-editor" type="button">Cancel</button>
+            <button class="button-primary" type="submit">Save vendor</button>
+          </div>
+        </footer>
+        <div class="remove-confirmation" id="remove-confirmation" hidden>
+          <p id="remove-description"></p>
+          <div class="editor-actions">
+            <button class="button-secondary" id="keep-vendor" type="button">Keep vendor</button>
+            <button class="button-primary" id="remove-vendor" type="button" aria-describedby="remove-description">Remove vendor</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <template id="rate-row-template">
+      <div class="rate-row">
+        <input data-rate-value type="number" inputmode="decimal" min="0.01" step="0.01" required>
+        <input data-rate-cost type="number" inputmode="numeric" min="1" step="1" required>
+        <button class="button-icon" data-remove-rate type="button" title="Remove rate">×</button>
+      </div>
+    </template>
+
+    <footer class="site-footer shell">
+      <p>Reward Zone Calculator</p>
+      <span>Unofficial tool <span aria-hidden="true">·</span> EUR catalog</span>
+    </footer>
+  </body>
+</html>
