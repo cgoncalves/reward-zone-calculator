@@ -200,7 +200,7 @@ form.addEventListener("submit", (event) => {
   }
 
   clearError();
-  input.value = integer.format(points);
+  input.value = points.toString();
   balance = points;
   status.textContent = renderResults(balance);
 });

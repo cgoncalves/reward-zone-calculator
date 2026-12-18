@@ -1,6 +1,3 @@
-const addedMastercardRates = [[20, 23], [1000, 1171]];
-const mastercard500PointCost = 584;
-
 // List the defaults in euros and store face values as integer cents.
 const defaultCatalog = [
   {
@@ -9,7 +6,7 @@ const defaultCatalog = [
     type: "Gift card",
     rates: [
       [5, 7], [10, 13], [15, 18], [20, 24], [25, 30], [50, 59],
-      [75, 88], [100, 117], [150, 175], [200, 233], [250, 291], [500, 582],
+      [75, 88], [100, 117], [150, 174], [200, 232], [250, 290], [500, 578],
     ],
   },
   {
@@ -17,17 +14,25 @@ const defaultCatalog = [
     name: "Mastercard",
     type: "Prepaid card",
     rates: [
-      [25, 29], [50, 57], [100, 113], [150, 169], [200, 226],
-      [250, 279], [350, 399], [500, mastercard500PointCost], [750, 878],
-      ...addedMastercardRates,
+      [20, 23], [25, 29], [50, 57], [100, 112], [150, 168], [200, 224],
+      [250, 278], [350, 396], [400, 458], [500, 581], [750, 873], [1000, 1164],
     ],
   },
 ].map((vendor) => ({
   ...vendor,
-  rates: vendor.rates.sort(([a], [b]) => a - b).map(([euros, cost]) => [euros * 100, cost]),
+  rates: vendor.rates.map(([euros, cost]) => [euros * 100, cost]),
 }));
 
-export const catalogStorageKey = "reward-zone.catalog.v4";
+// Match the previous bundled costs before upgrading stored rates.
+const previousDefaultCosts = {
+  amazon: new Map([[15_000, 175], [20_000, 233], [25_000, 291], [50_000, 582]]),
+  mastercard: new Map([
+    [10_000, 113], [15_000, 169], [20_000, 226], [25_000, 279],
+    [35_000, 399], [50_000, 584], [75_000, 878], [100_000, 1171],
+  ]),
+};
+
+export const catalogStorageKey = "reward-zone.catalog.v5";
 
 export function isPositiveInteger(value) {
   return Number.isSafeInteger(value) && value > 0;
@@ -55,30 +60,46 @@ export function loadCatalog() {
   const saved = readSavedCatalog(catalogStorageKey);
   if (saved) return saved;
 
-  for (const version of [3, 2, 1]) {
+  for (const version of [4, 3, 2, 1]) {
     const previous = readSavedCatalog(`reward-zone.catalog.v${version}`);
     if (!previous) continue;
-    const updated = previous.map((vendor) =>
-      vendor.id === "mastercard" ? migrateMastercard(vendor, version) : vendor,
-    );
+    const updated = previous.map((vendor) => migrateVendor(vendor, version));
     saveCatalog(updated);
     return updated;
   }
   return defaultCatalog;
 }
 
-function migrateMastercard(vendor, version) {
-  const rates = vendor.rates
+function migrateVendor(vendor, version) {
+  const bundledVendor = defaultCatalog.find(({ id }) => id === vendor.id);
+  if (!bundledVendor) return vendor;
+
+  const previousCosts = previousDefaultCosts[vendor.id];
+  const currentCosts = new Map(bundledVendor.rates);
+  const previousRates = vendor.id === "mastercard" && version < 4
+    ? migrateLegacyMastercardRates(vendor.rates, version)
+    : vendor.rates;
+  const rates = previousRates.map(([value, cost]) => [
+    value, previousCosts.get(value) === cost ? currentCosts.get(value) : cost,
+  ]);
+
+  if (vendor.id === "mastercard" && !rates.some(([value]) => value === 40_000)) {
+    rates.push([40_000, currentCosts.get(40_000)]);
+  }
+  rates.sort(([a], [b]) => a - b);
+  return { ...vendor, rates };
+}
+
+function migrateLegacyMastercardRates(previousRates, version) {
+  const rates = previousRates
     .filter(([value, cost]) => value !== 60_000 || cost !== 584)
-    .map(([value, cost]) => [value, version < 3 && value === 50_000 && cost === 460 ? mastercard500PointCost : cost]);
+    .map(([value, cost]) => [value, version < 3 && value === 50_000 && cost === 460 ? 584 : cost]);
   if (version === 1) {
-    for (const [euros, cost] of addedMastercardRates) {
-      const value = euros * 100;
+    for (const [value, cost] of [[2_000, 23], [100_000, 1171]]) {
       if (!rates.some(([existingValue]) => existingValue === value)) rates.push([value, cost]);
     }
-    rates.sort(([a], [b]) => a - b);
   }
-  return { ...vendor, rates };
+  return rates;
 }
 
 export function saveCatalog(vendors) {
